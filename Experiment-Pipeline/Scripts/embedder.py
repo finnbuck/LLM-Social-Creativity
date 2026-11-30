@@ -1,5 +1,5 @@
 from Scripts.models import get_embedding
-from sentence_transformers import SentenceTransformer
+import numpy as np
 import json
 
 # For UMAP
@@ -19,22 +19,35 @@ def embed_combined_poems_list(dataset_location):
     
     with open("4-16_line_poems_with_topics.json", mode="r", encoding="UTF-8") as poem_file:
         dataset_poems = json.load(poem_file)
-        dataset_poems = dataset_poems[:500] # Temporary, delete this after fixing the issue.
+        # Delete after test
+        dataset_poems = dataset_poems[:500]
     
+    just_lines_dataset = ["\n".join(poem["lines"]) for poem in dataset_poems]
+
     with open(dataset_location, mode="r", encoding="UTF-8") as file:
-        agent0_poems = json.load(file)
+        agent_poems = json.load(file)
     
-    poems = dataset_poems + agent0_poems
-    
-    just_lines = ["\n".join(poem["lines"]) for poem in poems]
+    just_lines_agents = ["\n".join(poem["lines"]) for poem in agent_poems]
+
+    poems = dataset_poems + agent_poems
+
+    just_lines = just_lines_dataset + just_lines_agents 
 
     print(len(just_lines))
     print(just_lines)
+
+    dataset_embeddings = np.load("4-16_line_poem_embeddings.npy")
+
+    # Delete after test
+    dataset_embeddings = dataset_embeddings[:500]
+
+    print("Dataset Embeddings type", type(dataset_embeddings), dataset_embeddings.shape) 
     
-    embeddings = get_embedding(poems=just_lines) 
-    
-    print("Embeddings type", type(embeddings), embeddings.shape) 
+    agent_embeddings = get_embedding(poems=just_lines_agents) 
+    print("Agent Embeddings type", type(agent_embeddings), agent_embeddings.shape) 
     # Result: Embeddings type <class 'numpy.ndarray'>
+
+    embeddings = np.append(dataset_embeddings, agent_embeddings, axis=0)
     
     # Test to see if the order of embeddings gets changed
     # The similarity is 0.999 or greater for each one so we can be sure
