@@ -31,7 +31,7 @@ def embed_combined_poems_list(dataset_location):
     print(len(just_lines))
     print(just_lines)
     
-    embeddings = get_embedding(poem=just_lines) 
+    embeddings = get_embedding(poems=just_lines) 
     
     print("Embeddings type", type(embeddings), embeddings.shape) 
     # Result: Embeddings type <class 'numpy.ndarray'>

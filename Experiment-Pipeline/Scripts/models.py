@@ -1,4 +1,5 @@
 import os
+import numpy as np
 os.environ["HF_HUB_OFFLINE"] = "1"
 
 # modules needed for the huggingface models
@@ -86,18 +87,33 @@ def make_instruction_prompt(task_description):
 
 def get_embedding(**kwargs):
     for k, v in kwargs.items():
-        if k == "poem":
-            poem = v
+        if k == "poems":
+            poems = v
         else:
-            print("embed_poem does not recognise the kwarg ", k)
+            print(f"embed_poem does not recognise the kwarg {k}, did you mean poems?")
     
     embedding_instruction_prompt = make_instruction_prompt(
         "Given a poem, return a poem with the same topic."
     )
 
-    embedding = embedding_model.encode(poem, prompt=embedding_instruction_prompt)
+    if isinstance(poems, list):
 
-    return(embedding)
+        embeddings = []
+        n_poems_skipped = 0
+        for poem in poems:
+            try:
+                embeddings.append(embedding_model.encode(poem, prompt=embedding_instruction_prompt))
+            except ValueError as error:
+                print(f"Skipping a poem, error: {error}")
+                n_poems_skipped += 1
+
+        print(f"Embedding complete, skipped {n_poems_skipped} poems.")
+        return(np.array(embeddings))
+
+    else:
+
+        embedding = embedding_model.encode(poems, prompt=embedding_instruction_prompt)
+        return embedding
 
 def get_similarity(poem_1, poem_2):
     return float(embedding_model.similarity(poem_1, poem_2))

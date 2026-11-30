@@ -43,7 +43,7 @@ def run_single_agent_test(num_days, agents, instructions, initial_poem):
         # the embedding of the initial poem.
         agent.benchmark = initial_poem
         agent.known_poems.append(initial_poem)
-        agent.known_poem_embeddings.append(get_embedding(poem=initial_poem))
+        agent.known_poem_embeddings.append(get_embedding(poems=initial_poem))
 
 
     # Iterate multiple days for the agents:
@@ -99,7 +99,7 @@ def run_single_agent_test(num_days, agents, instructions, initial_poem):
                            prompt="POEM",
                        )
 
-            new_poem_embedding = get_embedding(poem=new_poem)
+            new_poem_embedding = get_embedding(poems=new_poem)
             agent.reviews[day] = []
 
             consensus = 0
