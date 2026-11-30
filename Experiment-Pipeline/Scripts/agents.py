@@ -23,7 +23,7 @@ class Agent:
 
         return export
 
-def run_single_agent_test(num_days, agents, instructions, initial_poem):
+def run_agent_test(num_days, agents, instructions, initial_poem):
 
     # Load in the instructions:
     
