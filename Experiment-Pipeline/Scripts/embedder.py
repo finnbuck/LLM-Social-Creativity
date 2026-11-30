@@ -19,8 +19,6 @@ def embed_combined_poems_list(dataset_location):
     
     with open("4-16_line_poems_with_topics.json", mode="r", encoding="UTF-8") as poem_file:
         dataset_poems = json.load(poem_file)
-        # Delete after test
-        dataset_poems = dataset_poems[:500]
     
     just_lines_dataset = ["\n".join(poem["lines"]) for poem in dataset_poems]
 
@@ -37,9 +35,6 @@ def embed_combined_poems_list(dataset_location):
     print(just_lines)
 
     dataset_embeddings = np.load("4-16_line_poem_embeddings.npy")
-
-    # Delete after test
-    dataset_embeddings = dataset_embeddings[:500]
 
     print("Dataset Embeddings type", type(dataset_embeddings), dataset_embeddings.shape) 
     

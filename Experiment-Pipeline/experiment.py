@@ -47,10 +47,6 @@ agents = {agents[k - 1]: [agents[v - 1] for v in l]  for k, l in network.items()
 
 agent_name_list = [agent.name for agent in agents]
 
-# Delete this after checking that everything looks the same ish.
-create_embedding_plot_3D("Poems/self_advice_Nov-12-22:40.json", abridged_topics, agent_name_list)
-sys.exit()
-
 location = run_single_agent_test(10, 
                                  agents, 
                                  topic_aware_advice_instructions, 
