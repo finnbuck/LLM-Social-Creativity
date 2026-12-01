@@ -1,5 +1,4 @@
-from Scripts.instructions import self_advice_instructions, topic_aware_advice_instructions 
-from Scripts.agents import Agent, run_agent_test
+from Scripts.agents import Agent, run_agent_good_poem_definition_test
 from Scripts.embedder import create_embedding_plot_3D, create_embedding_plot_2D
 from Scripts.networks import SELF_LOOP, PAIR, TRIANGLE, SQUARE
 import random
@@ -47,11 +46,7 @@ agents = {agents[k - 1]: [agents[v - 1] for v in l]  for k, l in network.items()
 
 agent_name_list = [agent.name for agent in agents]
 
-location = run_agent_test(10, 
-                                 agents, 
-                                 topic_aware_advice_instructions, 
-                                 initial_poem 
-                                )
+location = run_agent_good_poem_definition_test(5, agents)
 
 create_embedding_plot_3D(location, abridged_topics, agent_name_list)
 # create_embedding_plot_2D(location, abridged_topics, agent_name_list)

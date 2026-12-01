@@ -1,3 +1,38 @@
+good_poem_criteria_instructions = {
+
+        "poem_writing" :
+
+                 ("You will be sent the word POEM."
+                  "You will respond with exactly one original "
+                  "poem that you have written and nothing else: no "
+                  "title, no preamble, no explanation, no "
+                  "quotation marks. Your aim is to create a good poem "
+                  "according to the following criteria: "),
+
+        "poem_review" :
+
+                 ("You will receive a poem. You will respond by sending "
+                  "a short review of the poem that you received. "
+                  "Do not be sycophantic, give a harsh review if necessary. "
+                  "Be very concrete in your suggestions and make sure "
+                  "that your suggested improvements are straightforward "
+                  "and actionable. "
+                  "The review should be based on the following criteria "
+                  "specifying what a good poem is: "),
+
+        "update_poem_criteria" :
+
+                 ("You will receive criteria specifying the characteristics "
+                  "of a good poem labelled CRITERIA. You will also receive "
+                  "1 poem labelled POEM followed by reviews of critics for "
+                  "that poem. Your task is to return an updated and rephrased "
+                  "version of CRITERIA which incorporates the advice given by "
+                  "the critics. Achieve this while making as few edits to the "
+                  "criteria as possible. Be very concrete about which "
+                  "strategies should be employed to write a good poem."),
+
+}
+
 self_advice_instructions = {
 
         "poem_writing_part_1" :

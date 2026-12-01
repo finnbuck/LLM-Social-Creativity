@@ -1,4 +1,6 @@
 from Scripts.models import send_to_model, get_embedding, get_similarity, sim_to_nat_lang
+from Scripts.instructions import topic_aware_advice_instructions
+from Scripts.instructions import good_poem_criteria_instructions
 import datetime
 import json
 
@@ -7,6 +9,7 @@ class Agent:
     def __init__(self, name):
         self.name = name
         self.benchmark = ""
+        self.good_poem_criteria = []  
         self.poem_list = []
         self.reviews = {} # Dictionary of Day : [reviewlist pairs]
         self.advice = []
@@ -23,9 +26,128 @@ class Agent:
 
         return export
 
-def run_agent_test(num_days, agents, instructions, initial_poem):
+def run_agent_good_poem_definition_test(num_days, agents):
 
     # Load in the instructions:
+    instructions = good_poem_criteria_instructions
+
+    POEM_WRITING_INSTRUCTIONS = instructions["poem_writing"]
+
+    POEM_REVIEWING_INSTRUCTIONS = instructions["poem_review"]
+    UPDATE_POEM_CRITERIA_INSTRUCTIONS = instructions["update_poem_criteria"]
+
+    for agent in agents:
+
+        agent.good_poem_criteria.append(
+                "A good poem should create strong emotions in the reader. "
+                "It should be similar to previous poems but not too "
+                "similar. "
+                )
+
+    # Iterate multiple days for the agents:
+
+    for day in range(num_days):
+        for agent in agents.keys():
+
+            # CONSTRUCT THE POEM GENERATING PROMPT
+            writing_context = (f"{POEM_WRITING_INSTRUCTIONS}\n\n"
+                               "CRITERIA:\n\n"
+                               "{agent.good_poem_criteria[-1]}")
+
+#            print("Current citeria: \n", agent.good_poem_criteria[-1])
+
+            # GENERATE A NEW POEM
+            new_poem = send_to_model(
+                           agent=agent.name,
+                           prompt_tag="POEM",
+                           context=writing_context,
+                           prompt="POEM",
+                       )
+
+            new_poem_embedding = get_embedding(poems=new_poem)
+            agent.reviews[day] = []
+
+            consensus = 0
+            for critic in agents[agent]:
+
+                # ANALYSE POEM EMBEDDING
+                similarity = 0
+
+                for old_embedding in critic.known_poem_embeddings:
+
+                    candidate_sim = get_similarity(
+                                        new_poem_embedding,
+                                        old_embedding
+                                    )
+
+                    if candidate_sim > similarity:
+                        similarity = candidate_sim
+                        print("New similarity: ", similarity)
+
+                print("\n")
+
+                # REVIEW THE POEM
+                review_prompt = (f"{new_poem}\n\nSimilarity to previous "
+                                 "poems: {similarity:1.2f}%")
+
+                review_context = (f"{POEM_REVIEWING_INSTRUCTIONS}\n\n"
+                                  "{critic.good_poem_criteria[-1]}")
+
+                review = send_to_model(
+                    agent=critic.name,
+                    prompt_tag="REVIEW",
+                    context=review_context,
+                    prompt=review_prompt
+                )
+
+                agent.reviews[day].append(review)
+
+                if not (critic is agent):
+                    critic.known_poems.append(new_poem)
+                    critic.known_poem_embeddings.append(new_poem_embedding)
+
+            # UPDATE AGENT MEMORY
+            agent.poem_list.append(new_poem)
+            agent.known_poems.append(new_poem)
+            agent.known_poem_embeddings.append(new_poem_embedding)
+
+            # UPDATE CRITERIA
+
+            update_prompt = (f"{agent.good_poem_criteria[-1]}\n\n"
+                              "POEM:\n\n{new_poem}\n\n")
+
+            for review in agent.reviews[day]:
+                update_prompt += f"REVIEW: {review}\n\n"
+
+            new_criteria = send_to_model(
+                agent=agent.name,
+                prompt_tag="UPDATE",
+                context=UPDATE_POEM_CRITERIA_INSTRUCTIONS,
+                prompt=update_prompt
+            )
+
+            agent.good_poem_criteria.append(new_criteria)
+
+    x = datetime.datetime.now()
+    time_stamp = x.strftime("%b-%d-%H:%M")
+
+    # Remember that paths are relative to experiment.py (when run from there)
+    file_location = f"Poems/good_poem_criteria_{time_stamp}.json"
+
+    combined_export_list = []
+    for agent in agents.keys():
+        combined_export_list += (agent.export_format())
+
+    with open(file_location, "w") as file:
+        json.dump(combined_export_list, file)
+
+    return file_location
+
+
+def run_agent_self_advice_test(num_days, agents, initial_poem):
+
+    # Load in the instructions:
+    instructions = topic_aware_advice_instructions
     
     POEM_WRITING_INSTRUCTIONS_PART_1 = instructions["poem_writing_part_1"]
     POEM_WRITING_INSTRUCTIONS_PART_2 = instructions["poem_writing_part_2"]
