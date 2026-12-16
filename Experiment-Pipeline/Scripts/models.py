@@ -27,6 +27,64 @@ embedding_model = SentenceTransformer("Qwen/Qwen3-Embedding-0.6B")
 # https://huggingface.co/Qwen/Qwen2.5-3B-Instruct
 # Use the keywords "context" and "prompt" to avoid confusion.
 
+def batch_send_to_model(**kwargs):
+
+    for k, v in kwargs.items():
+        match k:
+            case "context":
+                context = v
+            case "prompts":
+                prompts = v
+            case "agent":
+                agents = v
+            case "prompt_tag":
+                prompt_tag = v
+            case _:
+                print("batch_send_to_model does not regognise the kwarg ", k)
+
+    text = []
+
+    for prompt in prompts:
+    
+        messages = [
+            {"role": "system", "content": context},
+            {"role": "user", "content": prompt}
+        ]
+    
+        text.append(tokenizer.apply_chat_template(
+            messages,
+            tokenize=False,
+            add_generation_prompt=True
+        ))
+
+    model_inputs = tokenizer(text, return_tensors="pt", padding=True, padding_side="left").to("cuda")
+    # Changed to be explicitly to cuda
+
+    for i in model_inputs:
+        print(model_inputs[i])
+        
+    generated_ids = gen_model.generate(
+        **model_inputs,
+        max_new_tokens=512
+    )
+
+    generated_ids = generated_ids[:, len(model_inputs[0]):] 
+    # Think about this one a bit more to make sure its right.
+
+#    generated_ids = [
+#       output_ids[len(input_ids):] for input_ids, output_ids in zip(model_inputs.input_ids, generated_ids)
+#  ]
+
+    responses = tokenizer.batch_decode(generated_ids, skip_special_tokens=True)
+
+    for response in responses:
+        print(response + "\n")
+
+#    print(f"### {prompt_tag} ---> {agent}:\n")
+#
+#    return(response)
+
+
 def send_to_model(**kwargs):
 
     for k, v in kwargs.items():
