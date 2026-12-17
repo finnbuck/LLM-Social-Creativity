@@ -4,7 +4,7 @@ verify_ssl = true
 name = "pypi"
 
 [[source]]
-url = "https://download.pytorch.org/whl/cu124"
+url = "https://download.pytorch.org/whl/cu132"
 verify_ssl = true
 name = "downloadpytorch"
 
@@ -17,7 +17,7 @@ umap-learn = "*"
 matplotlib = "*"
 plotly = "*"
 pandas = "*"
-torch = {version = "*", index = "downloadpytorch"}
+torch = {version = "2.15.0", index = "downloadpytorch"}
 accelerate = ">=1.1.0"
 bitsandbytes = "*"
 snakeviz = "*"

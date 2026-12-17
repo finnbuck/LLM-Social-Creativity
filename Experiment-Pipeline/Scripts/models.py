@@ -14,6 +14,8 @@ gen_model_name = "Qwen/Qwen2.5-3B-Instruct"
 gen_model = AutoModelForCausalLM.from_pretrained(
     gen_model_name,
     dtype=torch.float16, # Decided to set manually for more transparancy.
+#    dtype=torch.int8, # Decided to set manually for more transparancy.
+    # float8 type found on https://docs.pytorch.org/docs/main/tensor_attributes.html
 ).to("cuda") # Likewise decided to explicitly move process to GPU. 
              # It will fail if no GPU is available.
 
@@ -31,11 +33,11 @@ def batch_send_to_model(**kwargs):
 
     for k, v in kwargs.items():
         match k:
-            case "context":
-                context = v
+            case "contexts":
+                contexts = v
             case "prompts":
                 prompts = v
-            case "agent":
+            case "agents":
                 agents = v
             case "prompt_tag":
                 prompt_tag = v
@@ -44,7 +46,9 @@ def batch_send_to_model(**kwargs):
 
     text = []
 
-    for prompt in prompts:
+    inputs = zip(contexts, prompts)
+
+    for context, prompt in inputs:
     
         messages = [
             {"role": "system", "content": context},
@@ -57,32 +61,32 @@ def batch_send_to_model(**kwargs):
             add_generation_prompt=True
         ))
 
-    model_inputs = tokenizer(text, return_tensors="pt", padding=True, padding_side="left").to("cuda")
-    # Changed to be explicitly to cuda
+    model_inputs = tokenizer(text,
+                             return_tensors="pt",
+                             padding=True,
+                             padding_side="left").to("cuda")
+                             # Changed to be explicitly to cuda
 
-    for i in model_inputs:
-        print(model_inputs[i])
+#    for i in model_inputs:
+#        print(model_inputs[i])
+
+    print("input_ids.shape", model_inputs["input_ids"].shape)
         
     generated_ids = gen_model.generate(
         **model_inputs,
-        max_new_tokens=512
+        max_new_tokens=512 # Change back to 512 after testing.
     )
 
     generated_ids = generated_ids[:, len(model_inputs[0]):] 
     # Think about this one a bit more to make sure its right.
 
-#    generated_ids = [
-#       output_ids[len(input_ids):] for input_ids, output_ids in zip(model_inputs.input_ids, generated_ids)
-#  ]
-
     responses = tokenizer.batch_decode(generated_ids, skip_special_tokens=True)
 
-    for response in responses:
-        print(response + "\n")
-
-#    print(f"### {prompt_tag} ---> {agent}:\n")
+#    for i in range(len(responses)):
+#        print(f"### {prompt_tag} ---> {agents[i]}:\n")
+#        print(responses[i], "\n")
 #
-#    return(response)
+    return(responses)
 
 
 def send_to_model(**kwargs):
