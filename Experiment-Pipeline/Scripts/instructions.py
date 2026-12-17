@@ -16,7 +16,7 @@ good_poem_criteria_instructions = {
                   "Do not be sycophantic, give a harsh review if necessary. "
                   "Be very concrete in your suggestions and make sure "
                   "that your suggested improvements are straightforward "
-                  "and actionable. "
+                  "and actionable. Keep the review as brief as possible."
                   "The review should be based on the following criteria "
                   "specifying what a good poem is: "),
 

@@ -14,8 +14,7 @@ gen_model_name = "Qwen/Qwen2.5-3B-Instruct"
 gen_model = AutoModelForCausalLM.from_pretrained(
     gen_model_name,
     dtype=torch.float16, # Decided to set manually for more transparancy.
-#    dtype=torch.int8, # Decided to set manually for more transparancy.
-    # float8 type found on https://docs.pytorch.org/docs/main/tensor_attributes.html
+#    dtype=torch.int8, # Does not work with Qwen2.5
 ).to("cuda") # Likewise decided to explicitly move process to GPU. 
              # It will fail if no GPU is available.
 
@@ -24,10 +23,6 @@ tokenizer = AutoTokenizer.from_pretrained(gen_model_name)
 # Embedding model setup from https://huggingface.co/Qwen/Qwen3-Embedding-0.6B
 
 embedding_model = SentenceTransformer("Qwen/Qwen3-Embedding-0.6B")
-
-# The following function is a reusable version of the method shown in
-# https://huggingface.co/Qwen/Qwen2.5-3B-Instruct
-# Use the keywords "context" and "prompt" to avoid confusion.
 
 def batch_send_to_model(**kwargs):
 
@@ -71,16 +66,41 @@ def batch_send_to_model(**kwargs):
 #        print(model_inputs[i])
 
     print("input_ids.shape", model_inputs["input_ids"].shape)
-        
-    generated_ids = gen_model.generate(
-        **model_inputs,
-        max_new_tokens=512 # Change back to 512 after testing.
-    )
 
-    generated_ids = generated_ids[:, len(model_inputs[0]):] 
-    # Think about this one a bit more to make sure its right.
+    # Batch the inputs and calculate responses
 
-    responses = tokenizer.batch_decode(generated_ids, skip_special_tokens=True)
+    responses = [] # Should be in the same order as inputs
+    # Are they though? Do an audit of this later.
+
+    input_ids, attention_mask = model_inputs["input_ids"], model_inputs["attention_mask"]
+    chunk_size = int(3061 / input_ids.shape[1])
+    # 3061 is the biggest observed to run so far.
+    # Bigger could be possible, but requires more testing.
+    # In general setting this number higher should make the simulation run faster.
+    # But it also risks overfilling the GPU's vRAM leading to crashes.
+
+    assert chunk_size > 0, "One of the inputs to the model was too long to reliably fit."
+
+    ii_chunks = input_ids.split(chunk_size, dim=0)
+    am_chunks = attention_mask.split(chunk_size, dim=0)
+
+    for ii_chunk, am_chunk in zip(ii_chunks, am_chunks):
+        print("Chunk size: ", ii_chunk.shape)
+        model_inputs["input_ids"] = ii_chunk
+        model_inputs["attention_mask"] = am_chunk
+
+        generated_ids = gen_model.generate(
+            **model_inputs,
+            max_new_tokens=512 
+        )
+
+        generated_ids = generated_ids[:, len(model_inputs[0]):] 
+        # Think about this one a bit more to make sure its right.
+
+        batched_responses = tokenizer.batch_decode(generated_ids,
+                                                   skip_special_tokens=True)
+        for response in batched_responses:
+            responses.append(response)
 
 #    for i in range(len(responses)):
 #        print(f"### {prompt_tag} ---> {agents[i]}:\n")
@@ -88,6 +108,10 @@ def batch_send_to_model(**kwargs):
 #
     return(responses)
 
+
+# The following function is a reusable version of the method shown in
+# https://huggingface.co/Qwen/Qwen2.5-3B-Instruct
+# Use the keywords "context" and "prompt" to avoid confusion.
 
 def send_to_model(**kwargs):
 
