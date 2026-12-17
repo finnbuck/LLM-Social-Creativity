@@ -1,3 +1,30 @@
+verbalised_sampling = {
+
+        "input_prompt" : ("Write a short original poem."),
+
+        "verbalised_sampling" : 
+
+                ("Generate 5 responses to the input prompt. Each response "
+                 "should be approximately 50 words. \n\n"
+                 "Return the responses in JSON format with the key:  "
+                 "\"responses\" (list of dicts). \nEach dictionary must "
+                 "include: \n\n\n- text: the response string only "
+                 "(no explanation or extra text). \n\n- probability: "
+                 "the estimated probability from 0.0 to 1.0 of this "
+                 "response given the input prompt (relative to the "
+                 "full distribution). \n\nGive ONLY the JSON object, with no "
+                 "explanations or extra text."),
+
+        "straightforward" :
+                ("Generate a  highly unlikely response to the input prompt, "
+                 "while still fullfilling the input prompt's requirements."),
+
+        "default" :
+
+                ("Respond to the input prompt with approximately 50 words."),
+
+}
+
 good_poem_criteria_instructions = {
 
         "poem_writing" :
